@@ -395,4 +395,21 @@ test.describe('Daf Quiz Integration Tests (Stubbed GenAI)', () => {
     expect(countPdfPages(pdf)).toBe(2);
     await page.emulateMedia({ media: 'screen' });
   });
+
+  test('returns 404 for unknown quiz types on page, print, and API routes', async ({
+    page,
+    request,
+  }) => {
+    for (const invalidPath of ['/robots.txt', '/sftp-config.json', '/nonexistent-quiz', '/constructor']) {
+      const response = await page.goto(invalidPath);
+      expect(response?.status()).toBe(404);
+    }
+
+    const printResponse = await page.goto('/nonexistent-quiz/print');
+    expect(printResponse?.status()).toBe(404);
+
+    const apiResponse = await request.get('/api/nonexistent-quiz?tz=America/New_York');
+    expect(apiResponse.status()).toBe(404);
+    expect(await apiResponse.json()).toEqual({ error: 'Invalid quiz type: nonexistent-quiz' });
+  });
 });

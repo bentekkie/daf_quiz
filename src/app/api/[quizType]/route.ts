@@ -1,23 +1,8 @@
 import { getTodaysQuiz } from '@/lib/quiz-service'
 import { isLanguage } from '@/lib/i18n'
-import { QuizTypeHref, QuizTypeName, QuizTypes, YearMonthDay } from '@/lib/types';
+import { resolveQuizInfo, YearMonthDay } from '@/lib/types';
 import type { NextRequest } from 'next/server'
 import { DateTime } from 'luxon';
-
-
-function isKeyOfObject<T extends object>(
-    key: string | number | symbol,
-    obj: T,
-): key is keyof T {
-    return key in obj;
-}
-
-function resolveQuizInfo(urlType: string): { name: QuizTypeName, href: QuizTypeHref } {
-    if (!isKeyOfObject(urlType, QuizTypes)) {
-        throw new Error(`Invalid quiz type: ${urlType}`)
-    }
-    return { name: QuizTypes[urlType].name, href: urlType }
-}
 
 const MAX_FUTURE_DAYS = 7;
 
@@ -67,6 +52,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     try {
         const { quizType } = await params
         const info = resolveQuizInfo(quizType)
+        if (!info) {
+            return Response.json({ error: `Invalid quiz type: ${quizType}` }, { status: 404 })
+        }
         const { date, isFutureDate } = getDate(request)
         const langParam = request.nextUrl.searchParams.get("lang")
         const lang = isLanguage(langParam) ? langParam : 'en'

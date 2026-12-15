@@ -39,6 +39,19 @@ export const QuizTypes = {
 export type QuizTypeName = typeof QuizTypes[keyof typeof QuizTypes]["name"];
 export type QuizTypeHref =  keyof typeof QuizTypes;
 
+export function isQuizTypeHref(key: string): key is QuizTypeHref {
+  return Object.prototype.hasOwnProperty.call(QuizTypes, key);
+}
+
+export function resolveQuizInfo(
+  urlType: string,
+): { name: QuizTypeName; href: QuizTypeHref } | null {
+  if (!isQuizTypeHref(urlType)) {
+    return null;
+  }
+  return { name: QuizTypes[urlType].name, href: urlType };
+}
+
 
 export type YearMonthDay = {
   year: number;

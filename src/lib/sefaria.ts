@@ -21,19 +21,44 @@ const flattenText = (arr: NestedText): string[] => {
   );
 };
 
+export function getSefariaHeaders(
+  apiKey: string | undefined = process.env.SEFARIA_API_KEY,
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    accept: 'application/json',
+  };
+  const trimmedKey = apiKey?.trim();
+  if (trimmedKey) {
+    headers['x-api-key'] = trimmedKey;
+  }
+  return headers;
+}
+
+function warnIfKeyRejected(res: Response, endpoint: string): void {
+  const keyStatus = res.headers.get('x-sefaria-key-status');
+  if (keyStatus) {
+    console.warn(
+      `Sefaria API key was not accepted for ${endpoint} (x-sefaria-key-status: ${keyStatus}).`,
+    );
+  }
+}
+
 export async function getTodaysSefariaData(
   quizType: QuizTypeName,
   date: YearMonthDay,
   lang: Language = 'en',
 ): Promise<SefariaData> {
-  const dateTag = YearMonthDayTag(date)
+  const dateTag = YearMonthDayTag(date);
+  const headers = getSefariaHeaders();
   try {
     const calendarRes = await fetch(`https://www.sefaria.org/api/calendars?diaspora=1&year=${date.year}&month=${date.month}&day=${date.day}`, {
+      headers,
       next: { revalidate: 86400, tags: ['sefaria-calendar', dateTag] }, // Cache for 24h, but tag with date.
     });
+    warnIfKeyRejected(calendarRes, 'calendars');
 
     if (!calendarRes.ok) {
-      throw new Error(`Failed to fetch Sefaria calendar: ${calendarRes.statusText}`);
+      throw new Error(`Failed to fetch Sefaria calendar: ${calendarRes.status} ${calendarRes.statusText}`.trim());
     }
     const calendarData = await calendarRes.json();
     
@@ -52,11 +77,13 @@ export async function getTodaysSefariaData(
 
     // Fetch the text of the item. commentary=0 removes commentaries, context=1 ensures we get the full page.
     const textRes = await fetch(`https://www.sefaria.org/api/v3/texts/${itemRef}?commentary=0&context=1&version=${versionParam}`, {
+      headers,
       next: { revalidate: 86400 }, // Cache text for 24 hours
     });
+    warnIfKeyRejected(textRes, `texts/${itemRef}`);
 
     if (!textRes.ok) {
-      throw new Error(`Failed to fetch text for ${itemRef}: ${textRes.statusText}`);
+      throw new Error(`Failed to fetch text for ${itemRef}: ${textRes.status} ${textRes.statusText}`.trim());
     }
 
     const textData = await textRes.json();

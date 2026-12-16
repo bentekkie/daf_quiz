@@ -5,10 +5,11 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
-      # Pass the API key to the container.
-      # Make sure GEMINI_API_KEY is set in your local environment or a .env file.
+      # Pass API keys to the container.
+      # Make sure GEMINI_API_KEY and SEFARIA_API_KEY are set in your local environment or a .env file.
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - GEMINI_MODEL=${GEMINI_MODEL:-}
+      - SEFARIA_API_KEY=${SEFARIA_API_KEY:-}
       - APP_ROOT=/app
     volumes:
       # Mount the cache directory to persist the daily quiz across container restarts

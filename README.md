@@ -33,6 +33,7 @@ Follow these instructions to get a copy of the project up and running on your lo
 - Node.js (v18 or later)
 - pnpm (or your preferred package manager)
 - A Google Gemini API Key
+- A Sefaria API Key (from [developers.sefaria.org](https://developers.sefaria.org/))
 
 ### Installation
 
@@ -48,9 +49,10 @@ Follow these instructions to get a copy of the project up and running on your lo
     ```
 
 3.  **Set up environment variables:**
-    Create a `.env` file in the root of the project and add your Gemini API key:
+    Create a `.env` file in the root of the project and add your API keys:
     ```
     GEMINI_API_KEY=your_api_key_here
+    SEFARIA_API_KEY=your_sefaria_api_key_here
     ```
 
 4.  **Run the development server:**
@@ -73,7 +75,7 @@ You can also run the application using Docker and Docker Compose.
 
 ## Integration Tests & Screenshots
 
-Playwright integration tests run end-to-end against the app with GenAI stubbed (`STUB_AI=true`, no `GEMINI_API_KEY` required) and capture screenshots of the main screens and printouts into `test-screenshots/`.
+Playwright integration tests run end-to-end against the app with GenAI stubbed (`STUB_AI=true`, no `GEMINI_API_KEY` or `SEFARIA_API_KEY` required) and capture screenshots of the main screens and printouts into `test-screenshots/`.
 
 1. **Install Playwright's Chromium browser (first time only):**
    ```bash

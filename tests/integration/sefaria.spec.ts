@@ -158,4 +158,91 @@ test.describe('Sefaria API client', () => {
       console.warn = originalWarn;
     }
   });
+
+  test('getTodaysSefariaData formats both sides of a two-sided Daf Yomi page', async () => {
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/api/calendars')) {
+        return new Response(
+          JSON.stringify({
+            calendar_items: [
+              {
+                title: { en: 'Daf Yomi' },
+                ref: 'Temurah 2',
+                displayValue: { en: 'Temurah 2', he: 'תמורה ב' },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          versions: [
+            {
+              text: [
+                ['Side A line 1', 'Side A line 2'],
+                ['Side B line 1'],
+              ],
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }) as typeof fetch;
+
+    const result = await getTodaysSefariaData(
+      'Daf Yomi',
+      { year: 2026, month: 12, day: 22 },
+      'en',
+    );
+
+    expect(result.sefariaRef).toBe('Temurah 2');
+    expect(result.text).toBe(
+      '1, side A: Side A line 1\n2, side A: Side A line 2\n1, side B: Side B line 1',
+    );
+  });
+
+  test('getTodaysSefariaData handles single-sided Daf Yomi pages like Arakhin 34a', async () => {
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/api/calendars')) {
+        return new Response(
+          JSON.stringify({
+            calendar_items: [
+              {
+                title: { en: 'Daf Yomi' },
+                ref: 'Arakhin 34a',
+                displayValue: { en: 'Arakhin 34a', he: 'ערכין ל״ד א' },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          versions: [
+            {
+              text: ['Single-side line 1', 'Single-side line 2'],
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }) as typeof fetch;
+
+    const result = await getTodaysSefariaData(
+      'Daf Yomi',
+      { year: 2026, month: 12, day: 21 },
+      'en',
+    );
+
+    expect(result.sefariaRef).toBe('Arakhin 34a');
+    expect(result.text).toBe(
+      '1, side A: Single-side line 1\n2, side A: Single-side line 2',
+    );
+  });
 });

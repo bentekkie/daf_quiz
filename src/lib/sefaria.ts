@@ -88,15 +88,34 @@ export async function getTodaysSefariaData(
 
     const textData = await textRes.json();
     
-    let text = ''
-    switch(quizType){
-    case "Daf Yomi":
-      const atext : string[] = textData.versions[0].text[0]
-      const btext: string[] = textData.versions[0].text[1]
-      text =atext.map((l, i) => `${i+1}, side A: ${l}`)+ '\n' + btext.map((l, i) => `${i+1}, side B: ${l}`).join('\n');
-    default:
-      const lines: string[] = flattenText(textData.versions[0].text);
-      text = lines.map((l, i) => `${i+1}: ${l}`).join('\n');
+    const rawText: NestedText = textData.versions[0]?.text ?? [];
+    let text = '';
+    switch (quizType) {
+      case "Daf Yomi": {
+        if (Array.isArray(rawText) && Array.isArray(rawText[0])) {
+          const atext = flattenText(rawText[0]);
+          const btext = rawText[1] ? flattenText(rawText[1]) : [];
+          const parts: string[] = [];
+          if (atext.length > 0) {
+            parts.push(atext.map((l, i) => `${i + 1}, side A: ${l}`).join('\n'));
+          }
+          if (btext.length > 0) {
+            parts.push(btext.map((l, i) => `${i + 1}, side B: ${l}`).join('\n'));
+          }
+          text = parts.join('\n');
+        } else {
+          // Single-amud daf (e.g. final page of a tractate like Arakhin 34a) returns a flat string[].
+          const sideLabel = itemRef.endsWith('b') ? 'side B' : 'side A';
+          const lines = flattenText(rawText);
+          text = lines.map((l, i) => `${i + 1}, ${sideLabel}: ${l}`).join('\n');
+        }
+        break;
+      }
+      default: {
+        const lines: string[] = flattenText(rawText);
+        text = lines.map((l, i) => `${i + 1}: ${l}`).join('\n');
+        break;
+      }
     }
 
     if (!text) {
